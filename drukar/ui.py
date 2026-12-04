@@ -590,15 +590,10 @@ class App:
         )
         area_top, area_bottom = 1, h - 3
         room = area_bottom - area_top
-        # prefer airy text lines, then keep the panels, then drop extras
-        roomy = room >= 9 + 2 + 3 + 2
+        # nothing but the text while typing; results and stats live on their own screens
+        roomy = room >= 9
         box_h = 9 if roomy else 5
-        show_panels = room >= box_h + 2 + 3 + 2
-        items: List[Optional[int]] = [None, box_h]
-        if show_panels:
-            items += [2, 3]
-        items.append(None)
-        ys = stack(area_top, area_bottom, items)
+        ys = stack(area_top, area_bottom, [None, box_h, None])
         box_y = ys[1]
 
         # text frame: three lines, the current one in the middle once typing moves on
@@ -622,61 +617,6 @@ class App:
                     c.cursor = (y, x + len(word.typed))
                 x = c.segs(y, x, word_segs(word, current)) + 1
 
-        if show_panels:
-            self.draw_panels(ys[3], x0, cw, now)
-
-    def draw_panels(self, y: int, x0: int, cw: int, now: float) -> None:
-        c, session = self.canvas, self.session
-        test = session.test
-        if test.started:
-            res = test.results() if test.keystrokes else None
-            # results() measure up to the last key; the live number keeps ticking
-            elapsed = max(test.elapsed(now), 0.001)
-            wpm = f"{res.wpm * res.duration / max(elapsed, res.duration):.0f}" if res else "0"
-            acc = f"{res.accuracy:.0f}%" if res else "–"
-        else:
-            wpm, acc = "–", "–%"
-        secs = int(test.elapsed(now))
-        live = [(wpm, "bold"), (" wpm", "dim"), ("   ", "text"), (acc, "bold"), (" acc", "dim"),
-                ("   ", "text"), (f"{secs // 60}:{secs % 60:02d}", "bold")]
-        live_w = max(28, seg_len(live) + 6)
-
-        keys = session.store.weak_keys(session.language, 3)
-        key_segs: List[Seg] = []
-        for ch, rate in keys:
-            if key_segs:
-                key_segs.append(("  ", "text"))
-            key_segs += [(f" {ch} ", "err_chip" if rate >= 0.1 else "warn_chip"), (f" {rate * 100:.0f}%", "dim")]
-        if not key_segs:
-            key_segs = [("not enough data", "dim")]
-        keys_w = max(seg_len(key_segs), len("┤ weak keys ├")) + 6
-
-        weak_w = cw - live_w - keys_w - 4
-        if weak_w < 24:
-            keys_w, weak_w = 0, cw - live_w - 2
-        c.box(y, x0, 3, live_w, "live")
-        c.segs(y + 1, x0 + 3, live)
-
-        wx = x0 + live_w + 2
-        weak = session.weak_in_test(12)
-        c.box(y, wx, 3, weak_w, "weak words in this test", [(str(len(weak)), "dim")] if weak else ())
-        if session.settings.adaptive == "off":
-            words = [("adaptive is off", "dim")]
-        elif not weak:
-            words = [("none yet", "dim")]
-        else:
-            words = []
-            for word, weight in weak:
-                part = [(word, "text"), (f" ×{weight:.1f}", "dim")]
-                if seg_len(words) + seg_len(part) + 2 > weak_w - 6:
-                    break
-                words += ([("  ", "text")] if words else []) + part
-        c.segs(y + 1, wx + 3, fit(words, weak_w - 6))
-
-        if keys_w:
-            kx = x0 + cw - keys_w
-            c.box(y, kx, 3, keys_w, "weak keys")
-            c.segs(y + 1, kx + 3, key_segs)
 
     # ---------------------------------------------------------- results
     def draw_results(self, x0: int, cw: int, h: int) -> None:

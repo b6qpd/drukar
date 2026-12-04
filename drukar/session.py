@@ -9,11 +9,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from .config import ADAPTIVE, COUNTS, MODES, Settings
 from .engine import Results, TypingTest
-from .generator import FOCUS_MIN_WEIGHT, WordGenerator
-from .stats import StatsStore, WeightModel, word_key
+from .generator import WordGenerator
+from .stats import StatsStore, WeightModel
 from .wordlists import LANGUAGES, layout_for
-
-WEAK_WEIGHT = FOCUS_MIN_WEIGHT  # weight from which a word is shown as "weak"
 
 
 @dataclass
@@ -236,22 +234,6 @@ class Session:
         if self.settings.adaptive == "off":
             return 1.0
         return self.model.weight(word)
-
-    def weak_in_test(self, limit: int = 8) -> List[Tuple[str, float]]:
-        """Weak words that the current test contains, heaviest first."""
-        if self.settings.adaptive == "off":
-            return []
-        seen, out = set(), []
-        for w in self.test.words:
-            key = word_key(w.target)
-            if not key or key in seen:
-                continue
-            seen.add(key)
-            weight = self.model.weight(key)
-            if weight >= WEAK_WEIGHT:
-                out.append((key, weight))
-        out.sort(key=lambda x: -x[1])
-        return out[:limit]
 
 
 def _cycle(options: Sequence, current, step: int):

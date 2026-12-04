@@ -62,8 +62,8 @@ does not add a result to the history.
 
 ## Screens
 
-- **Typing:** three lines of text, progress, live speed, the weak words in this test
-  and your weakest keys.
+- **Typing:** only the text, three lines at a time; the frame title shows the words
+  done or the seconds left.
 - **Results:** wpm, accuracy, raw speed and consistency, a per-second speed chart,
   and the mistyped words with their new weights.
 - **Statistics:** totals, a progress chart over recent tests, the words that trip
