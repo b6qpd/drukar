@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 from .config import ADAPTIVE, COUNTS, MODES, Settings
 from .engine import Results, TypingTest
 from .generator import WordGenerator
-from .stats import StatsStore, WeightModel
+from .stats import WEAK_THRESHOLD, StatsStore, WeightModel
 from .wordlists import LANGUAGES, layout_for
 
 
@@ -129,8 +129,30 @@ class Session:
                 pass
 
     # ------------------------------------------------------------- tests
+    def mistake_words(self) -> List[Tuple[str, float]]:
+        """Words with a high error score, with their weights, worst first."""
+        words = self.store.data["languages"].get(self.language, {}).get("words", {})
+        out = [(w, self.model.weight(w)) for w, e in words.items() if e["s"] >= WEAK_THRESHOLD]
+        out.sort(key=lambda x: -x[1])
+        return out
+
+    @property
+    def mistakes_fallback(self) -> bool:
+        """Mistakes mode with nothing to practise yet: regular words are used."""
+        return self.settings.mode == "mistakes" and not self.mistake_words()
+
     def _generator(self) -> WordGenerator:
         s = self.settings
+        if s.mode == "mistakes":
+            weak = self.mistake_words()
+            if weak:
+                # numbers would replace the very words to practise, so leave them out
+                return WordGenerator(
+                    [w for w, _ in weak],
+                    punctuation=s.punctuation,
+                    rng=self.rng,
+                    weights=[wt for _, wt in weak],
+                )
         return WordGenerator(
             self.pool,
             self.model,
@@ -144,9 +166,10 @@ class Session:
         s = self.settings
         gen = self._generator()
         if words is None:
-            first = s.word_count if s.mode == "words" else 60
+            first = 60 if s.mode == "time" else s.word_count
             words = gen.take(first)
-        return TypingTest(words, mode=s.mode, limit=s.limit, more=gen.take if s.mode == "time" else None)
+        mode = "time" if s.mode == "time" else "words"
+        return TypingTest(words, mode=mode, limit=s.limit, more=gen.take if s.mode == "time" else None)
 
     def abandon(self) -> None:
         """An unfinished test still teaches the word and key statistics."""
@@ -161,7 +184,7 @@ class Session:
         words = None
         if repeat:
             words = [w.target for w in self.test.words]
-            if self.settings.mode == "words":
+            if self.settings.mode != "time":
                 words = words[: self.settings.word_count]
         self.test = self._make_test(words)
         self._closed = False

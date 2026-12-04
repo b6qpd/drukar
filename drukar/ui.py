@@ -15,7 +15,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import __version__
 from .charts import braille, nice_range, spread
-from .config import COUNTS
+from .config import COUNTS, MODES
 from .engine import Word, canonical
 from .session import Session, Summary, moving_average, overview
 from .wordlists import LAYOUTS
@@ -531,7 +531,7 @@ class App:
         s = self.session.settings
         groups = [
             [chip("punctuation", s.punctuation), chip("numbers", s.numbers)],
-            [chip("time", s.mode == "time"), chip("words", s.mode == "words")],
+            [chip(m, s.mode == m) for m in MODES],
             [chip(str(n), n == s.limit) for n in COUNTS[s.mode]],
             [(" adaptive", "dim"), (" ", "dim"), chip(s.adaptive, True)],
         ]
@@ -597,11 +597,14 @@ class App:
         box_y = ys[1]
 
         # text frame: three lines, the current one in the middle once typing moves on
-        if test.mode == "time":
-            title = f"time {test.progress_label(now)}"
-        else:
+        if s.mode == "words":
             title = f"words {test.progress_label(now)}"
-        c.box(box_y, x0, box_h, cw, title, [(session.language, "dim")])
+        else:
+            title = f"{s.mode} {test.progress_label(now)}"
+        right: List[Seg] = [(session.language, "dim")]
+        if session.mistakes_fallback:
+            right = [("no mistakes yet · regular words", "warn")]
+        c.box(box_y, x0, box_h, cw, title, right)
         inner = cw - 6
         lines = wrap(test.words, inner, len(test.words))
         cur_line = next(i for i, ln in enumerate(lines) if test.idx in ln or (ln and ln[-1] >= test.idx))

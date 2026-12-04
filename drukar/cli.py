@@ -22,7 +22,7 @@ def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     p.add_argument("-l", "--language", choices=sorted(LANGUAGES))
     p.add_argument("-m", "--mode", choices=MODES)
     p.add_argument("-n", "--count", type=int, metavar="N",
-                   help="words per test (words mode) or seconds (time mode)")
+                   help="words per test (words, mistakes) or seconds (time mode)")
     p.add_argument("-a", "--adaptive", choices=ADAPTIVE,
                    help="off: uniform words; normal: weak words come more often; focus: mostly weak words")
     p.add_argument("--punctuation", action=argparse.BooleanOptionalAction)

@@ -57,6 +57,12 @@ Every word has a sampling weight, starting at 1:
 The `adaptive` setting controls this: `off` picks words uniformly, `normal` uses the
 weights, `focus` takes about 70% of the words from your weak set.
 
+**Mistakes mode** (`mode mistakes`) goes further: the test is made only of the words
+you have been getting wrong (those with a high error score), the worst ones most
+often. Typing a word cleanly lowers its score, so it drops out of the set after a few
+clean attempts. Until you have mistyped anything the mode falls back to regular words
+and says so in the frame title. Numbers are left out in this mode.
+
 An abandoned test (tab in the middle) still updates word and key statistics, but
 does not add a result to the history.
 
@@ -84,11 +90,11 @@ language and can be reset from the menu.
 ## Command line
 
 ```text
-drukar [-l {english,ukrainian}] [-m {time,words}] [-n N] [-a {off,normal,focus}]
+drukar [-l {english,ukrainian}] [-m {time,words,mistakes}] [-n N] [-a {off,normal,focus}]
        [--punctuation | --no-punctuation] [--numbers | --no-numbers] [--stats]
 ```
 
-`-n` is the word count in words mode and the number of seconds in time mode. Flags
+`-n` is the word count in words and mistakes modes and the number of seconds in time mode. Flags
 change the saved settings, just like the menu. `--stats` prints a short summary and
 exits.
 

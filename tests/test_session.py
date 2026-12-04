@@ -16,9 +16,10 @@ def make(tmp_path, **kw):
 
 def finish_test(session, mistake=False):
     t = 0.0
-    for i, w in enumerate(session.test.words):
+    first = session.test.words[0].target
+    for w in session.test.words:
         text = w.target
-        if mistake and i == 0:
+        if mistake and text == first:  # every time it comes up, so it stays weak
             text = "q" + text[1:]
         for ch in text:
             t += 0.1
@@ -32,9 +33,11 @@ def finish_test(session, mistake=False):
 
 def test_finish_records_history_and_weights(tmp_path):
     s = make(tmp_path, word_count=10)
+    first = s.test.words[0].target
+    times = sum(w.target == first for w in s.test.words)
     summary = finish_test(s, mistake=True)
     assert summary.recorded and summary.test_number == 1
-    assert summary.mistakes == 2  # the wrong letter and the space after the wrong word
+    assert summary.mistakes == 2 * times  # the wrong letter and the space after the wrong word
     word, weight = summary.mistyped[0]
     assert weight > 1
     assert (tmp_path / "stats.json").exists()
@@ -53,7 +56,7 @@ def test_personal_best_flag(tmp_path):
 
 def test_change_cycles_and_saves(tmp_path):
     s = make(tmp_path)
-    s.change("mode")
+    s.change("mode", -1)
     assert s.settings.mode == "time" and s.test.mode == "time"
     s.change("language")
     assert s.language == "other"
@@ -90,3 +93,24 @@ def test_overview_and_average():
     assert ov.tests == 12 and ov.best["wpm"] == 11
     assert ov.first_avg is not None and ov.last_avg > ov.first_avg
     assert moving_average([1, 2, 3], 2) == [1, 1.5, 2.5]
+
+
+def test_mistakes_mode_uses_only_mistyped_words(tmp_path):
+    s = make(tmp_path, mode="mistakes", word_count=10)
+    assert s.mistakes_fallback  # nothing mistyped yet: regular words
+    assert s.test.mode == "words" and len(s.test.words) == 10
+    summary = finish_test(s, mistake=True)
+    wrong = summary.mistyped[0][0]
+    s.new_test()
+    assert not s.mistakes_fallback
+    assert [w for w, _ in s.mistake_words()] == [wrong]
+    assert {w.target for w in s.test.words} == {wrong}
+    assert len(s.test.words) == 10
+
+
+def test_mistakes_mode_cycles_from_menu(tmp_path):
+    s = make(tmp_path)
+    s.change("mode")
+    assert s.settings.mode == "mistakes"
+    s.change("mode")
+    assert s.settings.mode == "time"

@@ -20,14 +20,21 @@ class WordGenerator:
         punctuation: bool = False,
         numbers: bool = False,
         rng: Optional[random.Random] = None,
+        weights: Optional[Sequence[float]] = None,
     ):
-        self.pool = list(dict.fromkeys(w for w in pool if w))
+        if weights is not None:
+            pairs = dict(p for p in zip(pool, weights) if p[0])
+            self.pool, weights = list(pairs), list(pairs.values())
+        else:
+            self.pool = list(dict.fromkeys(w for w in pool if w))
         if not self.pool:
             raise ValueError("the word list is empty")
         self.rng = rng or random.Random()
         self.punctuation = punctuation
         self.numbers = numbers
-        if model is None or adaptive == "off":
+        if weights is not None:
+            self.weights = list(weights)
+        elif model is None or adaptive == "off":
             self.weights = [1.0] * len(self.pool)
         else:
             self.weights = [model.weight(w) for w in self.pool]

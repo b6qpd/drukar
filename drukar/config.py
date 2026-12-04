@@ -6,8 +6,8 @@ import json
 import os
 from dataclasses import asdict, dataclass, fields
 
-MODES = ("time", "words")
-COUNTS = {"time": (15, 30, 60, 120), "words": (10, 25, 50, 100)}
+MODES = ("time", "words", "mistakes")  # mistakes: only the words you get wrong
+COUNTS = {"time": (15, 30, 60, 120), "words": (10, 25, 50, 100), "mistakes": (10, 25, 50, 100)}
 ADAPTIVE = ("off", "normal", "focus")
 
 
