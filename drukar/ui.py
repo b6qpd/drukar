@@ -166,6 +166,8 @@ class Canvas:
             self.put(row, x + w - 1, "│", "line")
         self.put(y + h - 1, x, "└" + "─" * (w - 2) + "┘", "line")
         if title:
+            if len(title) + 8 > w:  # never draw a title past the frame's corner
+                title = title[: max(0, w - 9)] + "…"
             self.put(y, x + 2, f"┤ {title} ├", "text")
         if right:
             width = seg_len(right) + 2
@@ -589,13 +591,10 @@ class App:
         area_top, area_bottom = 1, h - 3
         room = area_bottom - area_top
         # prefer airy text lines, then keep the panels, then drop extras
-        roomy = room >= 9 + 2 + 2 + 3 + 2
+        roomy = room >= 9 + 2 + 3 + 2
         box_h = 9 if roomy else 5
-        show_panels = room >= box_h + 2 + 2 + 3 + 2
-        show_progress = room >= box_h + 2 + 2
+        show_panels = room >= box_h + 2 + 3 + 2
         items: List[Optional[int]] = [None, box_h]
-        if show_progress:
-            items += [1, 1]
         if show_panels:
             items += [2, 3]
         items.append(None)
@@ -623,23 +622,8 @@ class App:
                     c.cursor = (y, x + len(word.typed))
                 x = c.segs(y, x, word_segs(word, current)) + 1
 
-        if show_progress:
-            y = ys[3]
-            pct = self.progress(now)
-            label = f"  {round(pct * 100):>3}%"
-            n = cw - 2 - len(label)
-            filled = round(pct * n)
-            c.segs(y, x0, [("▕", "line"), ("▌" * filled, "text"), ("▌" * (n - filled), "off"),
-                           ("▏", "line"), (label, "dim")])
         if show_panels:
-            self.draw_panels(ys[5], x0, cw, now)
-
-    def progress(self, now: float) -> float:
-        test = self.session.test
-        if test.mode == "time":
-            return min(1.0, test.elapsed(now) / test.limit)
-        done = sum(1 for w in test.words if w.submitted)
-        return done / max(1, len(test.words))
+            self.draw_panels(ys[3], x0, cw, now)
 
     def draw_panels(self, y: int, x0: int, cw: int, now: float) -> None:
         c, session = self.canvas, self.session
@@ -665,7 +649,7 @@ class App:
             key_segs += [(f" {ch} ", "err_chip" if rate >= 0.1 else "warn_chip"), (f" {rate * 100:.0f}%", "dim")]
         if not key_segs:
             key_segs = [("not enough data", "dim")]
-        keys_w = seg_len(key_segs) + 6
+        keys_w = max(seg_len(key_segs), len("┤ weak keys ├")) + 6
 
         weak_w = cw - live_w - keys_w - 4
         if weak_w < 24:
